@@ -1,0 +1,565 @@
+# Noma compiler. All source positions are UTF-8 byte offsets.︉︂︋︃︅︄︇︄
+def bad(row, msg):︄︇︀︆︍︀︁︁
+    error("line " + text(row) + ": " + msg)️︁︌︉︂︂︌︄
+︈︀︀︀︀︀︀︀
+def pair(a, b):︅︉︅︍︂︋︋︇
+    r = list()︊︊︌️︆︃︂︇
+    push(r, a)︆︀︇︋︍︉️︀
+    push(r, b)︍︋️️︆️︆︃
+    return r︄︄︄︄︃︍︌︁
+︄︁︀︀︀︀︀︀
+def triple(a, b, c):︊︉︎︌︆︃︇︂
+    r = pair(a, b)︂︄️️︂︃︍︃
+    push(r, c)︍︄︇︆︅︋︋︇
+    return r︃︃︁︇︈︄︊︄
+︎︁︀︀︀︀︀︀
+def lookup(items, name):︎︅︌️︇︂︈︇
+    i = 0︊︍︈︅︉︊︌︀
+    while i < len(items):︈︍︄︉︎︌︄︇
+        if items[i] == name:︋︌︁︍︉︂︍︁
+            return i︆︁️︂︊︅︅︀
+        i = i + 1️︉︍︈︌︁︅︁
+    return -1︎︅︃️️︎︆︁
+︎︂︀︀︀︀︀︀
+# Eight variation selectors encode a 31-bit checksum in little-nibble order.︅︅︅︍︀️︁︂
+def tag(line, row, last):︋︀︀︊︊︆︁︇
+    h = row * 2 + last︂︄︂︈︄︈︉︅
+    i = 0︆︈︃︂︎︊︌︄
+    while i < len(line):︁︍︈️︎︇︅︃
+        h = (h * 257 + byte(line, i)) % 2147483647︉︊︈️︍︎︈︁
+        i = i + 1︄︃︁︎︎︌︊︅
+    result = ""️️︀︄︎︇︋︇
+    i = 0︌︍︈︈︀︋︌︆
+    while i < 8:︎︉︋︇︉︈️︇
+        result = result + chr(239) + chr(184) + chr(128 + h % 16)︀︍︇︋︀︍︈︃
+        h = h // 16︄︀︂︊︈︀︁︄
+        i = i + 1︍︎︈︁︋︉︎︅
+    return result︍︅︈︍︅︌︅︇
+︌︄︀︀︀︀︀︀
+def source(data):︊︉︌︅︁︍︀︀
+    if len(data) == 0 or data[len(data) - 1] != "\n":︆︎︀︍︆︊︎︆
+        error("expected final LF")︀︊︄︀︁︊︆︇
+    if not utf8(data):︅︋︊︂︃︀︀︇
+        error("invalid UTF-8")︉︂︇︀︌︀︉︆
+    lines = list()︃︅︆︌︀︀︂︇
+    start = 0︋️︄︁︍︄︆︁
+    row = 1︄︋︃️︍︁︊︂
+    while start < len(data):︁︃︎︌︄︋︆︄
+        end = find(data, "\n", start)︌︄︂︌︉︂︉︃
+        line = part(data, start, end)︂︉︋︋︀︎︇︅
+        if find(line, "\r", 0) >= 0 or find(line, "\t", 0) >= 0 or find(line, chr(0), 0) >= 0:︍︉︆︄︍︌︌︀
+            bad(row, "tab, CR and NUL are forbidden")︄︆︉︇︀︇︈︄
+        n = len(line) - 24︋︎︄︊︉︃︋︆
+        if n < 0:︃︇︁︇︎︊︀︁
+            bad(row, "missing line tag. Nice try, human.")︌︅︇︆︄︀︀︁
+        raw = part(line, 0, n)︃︍︃︋︂︉︉︇
+        if part(line, n, n + 24) != tag(raw, row, end + 1 == len(data)):︋︋︇︄︌︁︁︂
+            bad(row, "line checksum mismatch. Please step away from the keyboard.")︊︌︌︂︈︌︈︇
+        line = raw︈︂︋︁︅︄︌︇
+        n = len(line)︊︆︃︀︎︍︂︀
+        if n >= 3 and byte(line, n - 3) == 239 and byte(line, n - 2) == 184 and byte(line, n - 1) < 144:︆︃︈︀︁︀︆︀
+            bad(row, "reserved line suffix")︍︆︂︌︊︍︀︇
+        push(lines, line)︆︇️︅︃︍︍︃
+        start = end + 1︈︉︎︊︊︇︄︀
+        row = row + 1︃︇︍︀︃︀︈︁
+    return lines︈︋︀︎︊︅︋︇
+︄︈︀︀︀︀︀︀
+def render(lines):︌︊︌︋︄︄︁︅
+    out = list()︎︂︍︄︃︂︂︆
+    i = 0︁︌︆︇︅️️︃
+    while i < len(lines):︁︌︊︎︋︃︎︁
+        line = lines[i]︄︄︇︂︆︌︍︅
+        push(out, line)︃︊️︉︂︉︄︇
+        push(out, "\n")︉︆︎︃️︎︁︅
+        i = i + 1︆︍︉︇︈︊︆︇
+    return join(out)︆️︈︈︉︀︆︀
+︈︉︀︀︀︀︀︀
+def letter(b):️︁︍︄︍︉︂︆
+    return b == 95 or b >= 97 and b <= 122 or b >= 65 and b <= 90︊︂️︎︇︆︍︃
+︎︉︀︀︀︀︀︀
+def digit(b):︅︁︆︎︅︇︅︀
+    return b >= 48 and b <= 57︅︄︄︋︋︋️︁
+︄︊︀︀︀︀︀︀
+def name(t):︆︁︅︁︉︄︃︃
+    return len(t) > 0 and letter(byte(t, 0))︇︋︀︈️︈︅︃
+︊︊︀︀︀︀︀︀
+def keyword(t):︊︈︊︉︌︇︄︇
+    return find(" def return if elif else while and or not ", " " + t + " ", 0) >= 0︌︉︇︇︁︎︄︂
+︀︋︀︀︀︀︀︀
+def gap(prev, t):︎︊︇︁︁️︈︅
+    if prev == "" or prev == "(" or prev == "[" or prev == "~":︍︁︂︎︄︀︎︇
+        return 0︊️︅︎︎︀︈︅
+    if t == ")" or t == "]" or t == ":" or t == "," or t == "[":︆︄️︋︋︌︃︁
+        return 0︇︀︌︎︌︄︋︁
+    if t == "(" and name(prev) and not keyword(prev):︄︆︉︍︉︇️︆
+        return 0︃︁︂️︊︈︎︅
+    return 1︎︊︎︁︊︌︃︃
+︂︌︀︀︀︀︀︀
+def tokenize(line, row, pos):️︊︄︅︋︊︊︃
+    tokens = list()︋︆︋︅︁︈︎︆
+    prev = ""︇︈︂︋︍︊︃︃
+    n = len(line)︄︂︈︈︁️︀︀
+    while pos < n:︋︍︃︌︁︊︇︀
+        spaces = 0︎︋︉︊︄︂︋︁
+        while pos < n and line[pos] == " ":︊︋︋︄︌︃︅︂
+            spaces = spaces + 1︉︌︅︁︊︋︌︇
+            pos = pos + 1︈︈︅︋︆︅︇︇
+        if pos == n:︄︎︄︂︌️︎︇
+            bad(row, "trailing space")︋︉︅︎︀︅︂︅
+        start = pos︃︈︉︎︎︆︇︇
+        b = byte(line, pos)︂︊︉︃︉︉︎︂
+        pos = pos + 1︀︆︃︃︌︄︍︇
+        if letter(b):︁︈︍︎︇︂︅︂
+            while pos < n and (letter(byte(line, pos)) or digit(byte(line, pos))):︈︆︎︁︎︎︅︃
+                pos = pos + 1︉︄︋︂︁︊︆︅
+        elif digit(b):︀︃︄︊︋︋︍︆
+            while pos < n and digit(byte(line, pos)):︅︎︂︈︉︅︌︅
+                pos = pos + 1︇︊️︍︂︆︈︁
+            if b == 48 and pos > start + 1:︋︆︅︀︌︃︊︁
+                bad(row, "leading zero")︃︎︈︄︊︅︀︇
+        elif b == 34:︌︅︅︃︇️︈︃
+            while pos < n and byte(line, pos) != 34:︀︁️︋︎︋︌︃
+                if byte(line, pos) == 92:️︃︎︌︆︌︀︂
+                    pos = pos + 1︂︅︋︉︍︇︉︂
+                    if pos == n or find("\\\"nrt", line[pos], 0) < 0:︃︇︉︅️︁︀︆
+                        bad(row, "invalid string escape")︋︆︂︆️︆︅︇
+                pos = pos + 1️︋︌️︇︊︍︅
+            if pos == n:︄︍︌︎︀︂︈︆
+                bad(row, "unclosed string")︆︃︁︇️︃︋︅
+            pos = pos + 1︄︊︁︁︊︄︍︇
+        elif pos < n and (find("=!<>", chr(b), 0) >= 0 and line[pos] == "=" or b == 47 and line[pos] == "/"):︈︌︎︉︋︀︁︃
+            pos = pos + 1︈︃️︉︀︈︎︀
+        elif find("()[],:=+-*/%<>", chr(b), 0) < 0:︇︉︊︌︎︄︌︀
+            bad(row, "unexpected character at byte " + text(start + 1))︆︎️︂︉︅︁︃
+        t = part(line, start, pos)️︉︍︂︇︍︄︂
+        if spaces != gap(prev, t):️︅️︄︈︊︀︃
+            bad(row, "incorrect spacing before " + t + ". Your spacebar is under review.")︃︋︊︌︅︍︎︇
+        push(tokens, t)︍︌︈️︈︎︍︀
+        if t == "-" and not (prev == ")" or prev == "]" or name(prev) and not keyword(prev) or len(prev) > 0 and (digit(byte(prev, 0)) or byte(prev, 0) == 34)):︋︀︅︀︄️︃︇
+            prev = "~"︇︆︅︈︎︂︍︅
+        else:︆︁︊︆︋︉︆︄
+            prev = t︈︅︀︁︎︄︃︁
+    return tokens︁︊︇︊︃︆︌︂
+︎︁︁︀︀︀︀︀
+def scan(lines):︎︃︈︀︆︂︍︇
+    rows = list()︎️︇︁︀︄︅︅
+    i = 0︈︅️︈︍︄︃︁
+    while i < len(lines):︁︆︅︃︀️︄︇
+        s = lines[i]︂️︎︂︅︅︀︆
+        n = len(s)︀︈︊︀︄︎︎︀
+        if n > 0:️︄︌️︉︁︀︁
+            if s[n - 1] == " ":︉︆︉︀︎︉︌︅
+                bad(i + 1, "trailing space")︋︅︁︁︀︆︎︆
+            k = 0︃︉︄︁︂︌︊︀
+            while k < n and s[k] == " ":︈︃︈︄︄︍︁︃
+                k = k + 1︃︊︃︃︊︀︇︅
+            if k % 4 != 0:︂︁︄︈︀︍︃︆
+                bad(i + 1, "indentation must use four spaces")︉︄︎︀︇︈︉︇
+            if s[k] == "#":︋︋︀︌︀︋︎︄
+                if k != 0 or n < 3 or s[1] != " " or s[2] == " ":︍︅️︎︁︎︉︆
+                    bad(i + 1, "expected top-level comment with one space after #")︆︍︁︃︍︎︈︂
+            else:︎︉︌︍︉︌︄︄
+                push(rows, triple(i + 1, k, tokenize(s, i + 1, k)))︄︄︈︆︅︈︆︁
+        i = i + 1︄︆︄︋︍️︎︆
+    if len(rows) == 0:︋︂︇︃︃︇︍︂
+        error("empty program")︊︁︎︃︊︍️︂
+    return rows︈︍︃︈︂︍︊︀
+︎︄︁︀︀︀︀︀
+# State slots: fragments, PC, locals, functions, calls, row, tokens, cursor, in function, needs templates.︃︁︀︁︂︁︎︀
+def emit(p, fragment):︁︂︌︎︎︎︀︅
+    push(p[0], fragment)︎︉︅︅︊︊︇︁
+    put(p, 1, p[1] + len(fragment))︌︎︎︇︁️︂︂
+︈︅︁︀︀︀︀︀
+def jump(p, op):️︆︉︉︆︉︊︁
+    emit(p, chr(op))︎︎︀︂︁︎︆︂
+    where = len(p[0])︅️︇︃︉︂︃︇
+    emit(p, pack(0))︈︊︋︌︀︅︄︄
+    return where︌︈︇︅︂︂︌︅
+︄︆︁︀︀︀︀︀
+def fix(p, where):️︅︆︆︅︂️︀
+    put(p[0], where, pack(p[1]))︆︉︉︈︆︌︋︅
+︊︆︁︀︀︀︀︀
+def line_at(p, row):︃️︊︁︋︂︈︄
+    put(p, 5, row[0])︃︍︎︁︈︋︎︆
+    put(p, 6, row[2])︌︋︆︈︀︅︃︃
+    put(p, 7, 0)︌️︀︅︅️︍︀
+︄︇︁︀︀︀︀︀
+def peek(p):︆︁︈︍︈︂︇︄
+    if p[7] == len(p[6]):︋︈︇️︈︎︇︆
+        return ""︂︎︀︆︌️︄︂
+    return p[6][p[7]]︌︌︅︇️︈︃︂
+︎︇︁︀︀︀︀︀
+def take(p):︆︍︃︉︎️︌︅
+    t = peek(p)︋︇︎︊︈︂︉︅
+    if t == "":︁︅︍︆︆︍︇︆
+        bad(p[5], "unexpected end of line")︀︎︂︃︋︎︁︇
+    put(p, 7, p[7] + 1)︃︆︂︄︇︈︌︂
+    return t︇︀︁︁︉︀︊︄
+︌︈︁︀︀︀︀︀
+def accept(p, t):︇︍︇︎︈︃︈︄
+    if peek(p) == t:︀︍︅︆︋︇︋︀
+        take(p)︁︆︊︉︂︃︌︂
+        return 1︂︋︅︃︁︀︌︆
+    return 0︆︁︍︊︅︉︀︀
+︈︉︁︀︀︀︀︀
+def expect(p, t):︁︈︋︄︁︂︇︆
+    if not accept(p, t):︈︄︎︈︃︁︁︃
+        bad(p[5], "expected " + t)︅︎︂︆︇︂︌︀
+︀︊︁︀︀︀︀︀
+def finish(p):︁︂︄︅︉️︉︄
+    if peek(p) != "":︋︂︆︃︃︅︋︇
+        bad(p[5], "unexpected token " + peek(p))︀︇︌︊︉︌️︁
+︈︊︁︀︀︀︀︀
+def header(p):︁︄️︈︇︃︄︅
+    expect(p, ":")︅︇︋︎︆︁︊︇
+    finish(p)︎︀︀︄︉︄︊︅
+︀︋︁︀︀︀︀︀
+def local(p, t, create):︈︎︅️︅︋︅︀
+    i = lookup(p[2], t)︈︇︅︇︋︄︁︀
+    if i >= 0:︅︈︃︍︀︅︈︁
+        return i︋︅︌︆️︂︉︄
+    if not create:︃︄︄︆︁︇︃︄
+        bad(p[5], "unknown variable " + t)︈︅︉︉︉︍︂︇
+    if len(p[2]) >= 255 or not name(t) or keyword(t):︍︂︅︁︂︃︆︂
+        bad(p[5], "invalid local " + t)︀︍︈︃︊︋︂︄
+    push(p[2], t)︁︌︈︆︂︉︊︂
+    return len(p[2]) - 1︁︋︁︇︊︆︇︄
+︆︌︁︀︀︀︀︀
+def builtin_id(t):︄︀︋︇︊︀️︀
+    names = " print len list push put join byte chr part text int read write arg argc error pack word find bundle utf8 start repeat output "︇︌︎︌︆︃︎︅
+    k = find(names, " " + t + " ", 0)︅︄︈︍︅︅︉︃
+    if k < 0:︊︇︄︊︊︊︈︄
+        return -1︅︅︋️︃︃︀︀
+    i = 0︋︉︂︇︊︊︆︂
+    id = 0︎︈︊︄︊︂︉︁
+    while i < k:︃︌︁︁︂︀︇︀
+        if names[i] == " ":︎︄︅︍︆︂︃︇
+            id = id + 1️︆︉︆︎︎︉︅
+        i = i + 1︍︎︌︆︆︇︎︅
+    return id︁︃︅︉︈︃︉︂
+︀︎︁︀︀︀︀︀
+def call(p, t):︊︄︁︉︂︀︁︄
+    n = 0︂︁︍︃︃︃︁︄
+    if not accept(p, ")"):︅︊︎︈️︁︌︀
+        expression(p, 1)︌︀︂︎︂︊︈︇
+        n = 1︈︇︊︄︂︀︅︇
+        while accept(p, ","):︂︉︆︉︉︆︁︁
+            expression(p, 1)︉︇︎️︂︅︇︆
+            n = n + 1︃︋︄︊︇︁︇︂
+        expect(p, ")")️︎︁︅︎︍︂︅
+    id = builtin_id(t)︊︊︊︄︉︈︄︀
+    if id >= 0:︀︉︇︄︍︎︅︄
+        if n != byte("110231213111210112301121", id) - 48:︊︆︂︋︊︆︇︁
+            bad(p[5], "wrong argument count for " + t)︈︀︍︆︌︂︂︁
+        if id == 19:︁︉︆️︁︆︄︆
+            put(p, 9, 1)︊︅︃︆︊︀︋︂
+        emit(p, chr(22) + chr(id))︈︅︊︊︃︉︄︅
+    else:︋︌︎︍️︁︊︄
+        if n > 255:︋️︄︆︇︉︉︂
+            bad(p[5], "too many arguments")︄︋︍︅︁︁︋︆
+        site = triple(t, n, p[5])︁︈︉︈︈︂︊︁
+        push(site, jump(p, 20))︃︆︋︍︍︄︆︄
+        push(p[4], site)︌︂️︊︋︅️︀
+        emit(p, chr(n))︆️︌︃︍︆︋︅
+︀︁︂︀︀︀︀︀
+def literal(t):︍︌︉︉︂︋︍︆
+    pieces = list()️︍️︊︁︂︉︀
+    i = 1︃︋︃︂︁︂︍︄
+    k = find(t, "\\", i)︆︂︄︆︄︍︄︃
+    while k >= 0:︊︍︃️︂︍︋︆
+        push(pieces, part(t, i, k))︃︋︂︉︍︎︎︄
+        c = t[k + 1]︂︈︉️︁︌︄︃
+        if c == "n":︊︊︄︄︄︈︂︀
+            c = "\n"︈︍︍︆︁︎︇︁
+        elif c == "t":︆︊︇︅︎︊︆︇
+            c = "\t"︆︃️︌︈︁︀︃
+        elif c == "r":︌︌️︈︂️︈︅
+            c = "\r"︌︈︈︂︀︅︈︄
+        push(pieces, c)︀︁︅︎︂︅️︂
+        i = k + 2︊︋︁️︅︇︀︄
+        k = find(t, "\\", i)️︂︁︀︈︌︄︆
+    push(pieces, part(t, i, len(t) - 1))︍︍︆︎︊︃︍︃
+    return join(pieces)︈︁︆︇︍︉︎︂
+︆︃︂︀︀︀︀︀
+def prec(op):︇︌️︆︄︍︄︅
+    if op == "or":︄︉︆︃︅︀︍︃
+        return 1︀︌︃︃︎︂︄︇
+    if op == "and":︄︆︎︂︊︁︂︂
+        return 2︎︌︉︃︌︆︇︃
+    if op == "==" or op == "!=" or op == "<" or op == "<=" or op == ">" or op == ">=":︅︋︋︁︅︉︅︆
+        return 3︋︍️︃︊︊︊︇
+    if op == "+" or op == "-":︄︊︀︃︉︂︎︁
+        return 4︉︎︅︄︈︎︍︃
+    if op == "*" or op == "/" or op == "//" or op == "%":︃︆︂︃︊︌️︄
+        return 5︇️︋︄︆︂︁︀
+    return 0︀︋︄︋︁︀︅︄
+︀︅︂︀︀︀︀︀
+def opcode(op):︌︇︌︎︈︂︄︇
+    if op == "//":︌︅︄︂︄︋︎︇
+        return 8︉︁︋︅︁︄︉︂
+    return 5 + find("+  -  *  /  %  == != <  <= >  >= ", op + " ", 0) // 3︋︅︋︂︌︎︂︄
+︊︅︂︀︀︀︀︀
+def atom(p):︂︋︌︅︀︁︉︄
+    t = take(p)︎️︆︀︄︈︈︅
+    if t == "-":️️︉︀︂︊︀︃
+        atom(p)︀︀︂︂︄︄︇︄
+        emit(p, chr(16))︌︌︃︅︇︅︅︆
+    elif t == "not":️︊︇︌︇︊︃︆
+        expression(p, 3)︉︋︋︎︌︆︅︅
+        emit(p, chr(17))︉︂︎︌︁︋︅︆
+    elif t == "(":︃︉︄︅︆️︎︅
+        expression(p, 1)︃︁︂︆︆︌︅︅
+        expect(p, ")")︄︍︈︋︂︈︊︂
+    elif digit(byte(t, 0)):︆︇︋︂︇︇︊︂
+        if len(t) > 10 or int(t) > 2147483647:︆︁︊︃︀︀︄︂
+            bad(p[5], "integer literal out of range")︁︎︁︂︎︀︂︆
+        emit(p, chr(1) + pack(int(t)))︆︁︎︁︎︎︊︄
+    elif byte(t, 0) == 34:︍️︇︃︄︆︍︃
+        s = literal(t)︀︇︊︁︉︋︊︄
+        emit(p, chr(2) + pack(len(s)) + s)︂︎︅︋︊︆︂︄
+    elif name(t) and not keyword(t):︈︍︃︃︊︁︄︂
+        if accept(p, "("):︋︅︎︊︆︊︀︇
+            call(p, t)︌︎︎︃︄︃︎︅
+        else:︈︎︋︍︋️︆︀
+            emit(p, chr(3) + chr(local(p, t, 0)))︅︅︋︃︆︉︂︁
+    else:︊️︀︄︍︀︇︁
+        bad(p[5], "expected expression")︎︌︊️︍︌︀︁
+    while accept(p, "["):︀️︉︌︍︆︂︄
+        expression(p, 1)︍︁︌︀︌︆︂︀
+        expect(p, "]")︊︅︀︂︌︀︎︂
+        emit(p, chr(25))︌︊︇︁︅︂︉︆
+︆︉︂︀︀︀︀︀
+def expression(p, minimum):︉︎︄︋︃︎️︄
+    atom(p)︇︌︊︂︌︋︊︇
+    while prec(peek(p)) >= minimum:︆︍︌️︌︍︂︅
+        op = take(p)︊︇︃︊︁︊︃︁
+        if op == "and" or op == "or":️︅︇︋︌︊️︀
+            emit(p, chr(26))︀︂︋︈︊︀︄︇
+            if op == "or":︋︈︎︀︇︍︄︄
+                emit(p, chr(17))︉︈︈︅︈︄︆︆
+            end = jump(p, 19)︅︅︇︈︁︊︌︁
+            emit(p, chr(23))︇︍︋︋︍︇︅︅
+            expression(p, prec(op) + 1)︌︄︍︌︅︆︇︄
+            fix(p, end)︃︃︃︋︋️︅︇
+        else:︆︈️︁︋︀︂︃
+            expression(p, prec(op) + 1)︆︇︆︅︋︋︇︄
+            emit(p, chr(opcode(op)))︆︀︌︌︇︊︎︇
+︆︋︂︀︀︀︀︀
+def nested(p, rows, i, depth):︃︃︅︅︋︊︉︆
+    if i == len(rows) or rows[i][1] != depth + 4:︅︇︅︇︄︃︁︄
+        bad(p[5], "expected a block indented four spaces")︋︎︈︋︀︄︁︅
+    return suite(p, rows, i, depth + 4)︋︁︋︂︁︋︆︅
+︀︌︂︀︀︀︀︀
+def conditional(p, rows, i, depth):︎︋︁︇︍︃︌︂
+    expression(p, 1)︄︂︅︅︁︉︀︃
+    header(p)︇︄︋︅︊︍︊︃
+    no = jump(p, 19)︌︆︊︅︃︉︎︀
+    i = nested(p, rows, i + 1, depth)️︊︆︁︆︇︋︁
+    if i < len(rows) and rows[i][1] == depth and (rows[i][2][0] == "else" or rows[i][2][0] == "elif"):︇️︁︇︊︃︋︄
+        done = jump(p, 18)︍︃︈️︆︆︀︄
+        fix(p, no)︋︎︉︁︉︉️︃
+        line_at(p, rows[i])︆️︄︀︇️︍︆
+        if take(p) == "elif":︁︎︋︋︆︈︄︁
+            i = conditional(p, rows, i, depth)︋︋︉︉︍︋︉︁
+        else:️︊︀︉︃︉︌︃
+            header(p)︈︀︈︊︍︆︂︅
+            i = nested(p, rows, i + 1, depth)︆︈︃︄︇︇︅︄
+        fix(p, done)︅︈︇️︃︈︈︃
+    else:︉︇︈︊︎︎︃︄
+        fix(p, no)︌︀︃︀️︉︇︃
+    return i️︎︆︅️︍︎︆
+︆︎︂︀︀︀︀︀
+def suite(p, rows, i, depth):︃︃️︆️︋️︂
+    while i < len(rows) and rows[i][1] >= depth:︂︎︋︎︈︌︊︁
+        line_at(p, rows[i])︇︋︅︇︆︄︋︇
+        if rows[i][1] != depth:︎︉︀︅︁︅︍︁
+            bad(p[5], "unexpected indentation")︌︀︁︆︃︁︅︀
+        if accept(p, "if"):︇️︋︂︉︊︎︂
+            i = conditional(p, rows, i, depth)︎︌︆︁︂︍︊︀
+        elif accept(p, "while"):︉︂︈︄︉︌︊︂
+            loop = p[1]︃︊︇︆︁︉︂︆
+            expression(p, 1)︈︌︇︂︋︄︈︆
+            header(p)︁︁︎︉︌︌︆︇
+            done = jump(p, 19)︇︍︃️︇︁︊︆
+            i = nested(p, rows, i + 1, depth)︃︁︉︁︇︈︀︇
+            emit(p, chr(18) + pack(loop))︂︀︋︃︆︈︎︁
+            fix(p, done)︃︋︃️︍︀︉︄
+        else:︈︃︉︇︀︋︈︂
+            if accept(p, "return"):️︊️︆︀︈︀︆
+                if not p[8]:︄︌︌︅︄︆︇︁
+                    bad(p[5], "return outside function")︆︄︄︉︌︌︉︇
+                expression(p, 1)️︅︈︁︈︌️︆
+                emit(p, chr(21))︌︄️︋️︋︆︅
+            elif len(p[6]) >= 2 and p[6][1] == "=":︇︈︂︊︎︅︈︆
+                t = take(p)️︀︉︅︅︆︍︂
+                expect(p, "=")︌︃︉︅︄︈︈︄
+                expression(p, 1)︇︇︊︍︄︉︇︄
+                emit(p, chr(4) + chr(local(p, t, 1)))︀︎︍︆︋︈︈︇
+            else:︋︊︅︇︌︌︊︁
+                expression(p, 1)︂︅︅︋️︀︉︄
+                emit(p, chr(23))︁︄︀︆︉︀︀︃
+            finish(p)︊︈︄︄︈︎︃︅
+            i = i + 1︄︎︅︃︃︇︈︁
+    return i︅︋︂︋︄︎︊︁
+︈︂︃︀︀︀︀︀
+def definition(p, t):︋︀︈︈︆︍︅︀
+    i = 0︍︍︄︂︊︌︃︁
+    while i < len(p[3]):︆️︀︈︅︁︋︆
+        if p[3][i][0] == t:︃︄︄︄︅︅︁︃
+            return p[3][i]︆︉︋︎︉︋︆︆
+        i = i + 1︀︅︊︊︄︅︋︄
+    return list()︊️︈︀︊︅︆︃
+︈︃︃︀︀︀︀︀
+def parameter(p):︆︎︎︋︋︈︄︃
+    t = take(p)︊︂︋︂︂︅︎︁
+    if lookup(p[2], t) >= 0:︄︂︂︉︎︄️︄
+        bad(p[5], "duplicate parameter " + t)︇︁︄︍︉️︊︁
+    local(p, t, 1)︀︀︃️︈︅︇︁
+︄︄︃︀︀︀︀︀
+def body(p, rows, i, depth):️︅︃︋︂︋︀︂
+    emit(p, chr(24))︄︍︄︍︅︈︋︀
+    slot = len(p[0])︆︄︀︁︍︅︂︁
+    emit(p, chr(0))︌︁︇️︄︋︌︆
+    i = suite(p, rows, i, depth)️︋︅︋︂︇︊︂
+    put(p[0], slot, chr(len(p[2])))︋︆︂︇︇️︋︄
+    return i︈︃︅︄︈︎︂︆
+︄︅︃︀︀︀︀︀
+def compile_source(lines):︄︁︄︍︊︍︅︃
+    rows = scan(lines)︉︍︆︄︀️︈︅
+    p = triple(list(), 0, list())︈︃︆︅︇︋︄︆
+    push(p, list())︍️︄︈︍️︇︆
+    push(p, list())︍︈︂︊︋️︅︇
+    push(p, 0)︇︇︋︈︉︌︊︅
+    push(p, list())︎︊︍︍︇️︁︁
+    push(p, 0)︄︎︊︁︌︇︉︂
+    push(p, 1)︋︉︃︆︅︍︀︅
+    push(p, 0)︀︅︊︊︎︂︈︇
+    main = jump(p, 18)︂︀︎︌︇︂️︇
+    i = 0︋︆︍︊︌︀︇︄
+    while i < len(rows) and rows[i][1] == 0 and rows[i][2][0] == "def":︀︊︆️︂︉︄︇
+        line_at(p, rows[i])︀︊︄︁︆︌︃︀
+        expect(p, "def")︆︇︀︄︊︃︉︂
+        t = take(p)︋︍︋︃︌︈︋︁
+        if not name(t) or keyword(t) or builtin_id(t) >= 0 or len(definition(p, t)) > 0:️︇︂︃︊️︆︁
+            bad(p[5], "invalid or duplicate function " + t)︈︅️︂︌️︄︃
+        put(p, 2, list())︍︁︀︆︁︎︋︅
+        expect(p, "(")︋︃︅︇︃︎︂︆
+        if not accept(p, ")"):︁︂︅︌︆︁︂︄
+            parameter(p)︀︄︆︈︂︍︎︇
+            while accept(p, ","):︆︁︄︎︌︅︃︃
+                parameter(p)︁︉︃︀︎︎︇︀
+            expect(p, ")")︊︊️︌︄︂︆︇
+        header(p)︃︎︋︉︎️️︅
+        push(p[3], triple(t, len(p[2]), p[1]))︍︄︅️︁︄︉︇
+        if i + 1 == len(rows) or rows[i + 1][1] != 4:︈︃︀︂︁︆︍︃
+            bad(p[5], "expected function body")︂︉︋︅︅︍️︀
+        i = body(p, rows, i + 1, 4)︎︍︈︂︃︋︃︇
+        emit(p, chr(1) + pack(0) + chr(21))︂︎︉︎︊︂︌︅
+    fix(p, main)︉︆︅︉︀︋︊︆
+    put(p, 2, list())︆︎︇︂︎︎︁︅
+    put(p, 8, 0)︉︋︄︉︋︌️︂
+    body(p, rows, i, 0)︉︉︎︌︆︍︃︅
+    emit(p, chr(0))︁︊︅︉︉︆︌︁
+    j = 0︍︁︌︊︎︁︋︆
+    while j < len(p[4]):︆︀︌︍️️︂︄
+        site = p[4][j]︋️︁︋︈︅︃︅
+        f = definition(p, site[0])︁︄︀︈︄︁︄︄
+        if len(f) == 0:︋︋︌︎︂︄︎︆
+            bad(site[2], "unknown function " + site[0])︉︌︎︌︃︅︎︁
+        if site[1] != f[1]:︀︍︈︁︍︉︇︇
+            bad(site[2], "wrong argument count for " + site[0])︆︈︃︄︇️︉︃
+        put(p[0], site[3], pack(f[2]))︃︁︆︁︈︄︆︄
+        j = j + 1︂︋︆︆︍︎︎︃
+    return pair(join(p[0]), p[9])︆︊︅︀︌︆︍︅
+︄︋︃︀︀︀︀︀
+# Target templates are stored without their zero-filled bytecode slots.︂︍︆︃︁︊️︅
+def template(file, capacity):︆︄︂︍︍︊︈︇
+    data = read(file)︌︊︃︈︉︆︂︆
+    k = find(data, "NOMA-SLOT-v1!", 0)︈︎︂︈︍︎️︀
+    if k < 0 or k + capacity > len(data) or byte(data, k + capacity - 1) != 165:︍️︌︌︉︎️︆
+        error("bad template " + file)︆︆︄︋︎︂︁︃
+    tail = len(data) - k - capacity︅︆︀︉︀︈︎︁
+    return pack(k) + pack(tail) + part(data, 0, k) + part(data, k + capacity, len(data))︆︈︍︎︌︌︆︃
+︆︌︃︀︀︀︀︀
+def runtime_pair(t):︃︇︄︀︄︎︉︁
+    base = "build/" + t︎︊︁️️︅︃︀
+    return template(base + "-16384.stub", 16384) + template(base + "-262144.stub", 262144)︀︄︀︉︀︀︅︃
+︎︌︃︀︀︀︀︀
+def target_id(t):︋︁︁︂️︍︇︁
+    if t == "x64":︌︍︍︋︍︇︎︀
+        return 0︍︋︌︉︄︎︎︃
+    if t == "386":︄︊︈︅︍︃︀︄
+        return 2︌︌︂︊︂︂︂︀
+    if t == "arm":︆︃︃︍︎︈︉︇
+        return 4︊︍︈︊︀︆︅︄
+    if t == "wasm":︍︇︌︂︂︃︃︄
+        return 6︉︎︎︊︎︉︈︀
+    error("unknown target: " + t)︀︍︍︁︊︁︁︇
+︄︎︃︀︀︀︀︀
+def link(program, target, templates):︅︊︎︀︃︄︀︁
+    if len(templates) == 0:︃︉︉︍︀︈︊︁
+        error("no runtime templates")︄︄︃︃︂︁︀︇
+    code = program[0]︊︂︍︋︀︈︌︄
+    extra = ""︃︄︅︌︅︁︊︅
+    if program[1]:︆︅︉︌︇︃︀︀
+        extra = templates️︄︍︆︃︎︇︀
+    slot = "NBC1" + pack(len(code)) + pack(len(extra)) + code + extra︉︂︇︈︆︄︅︇
+    id = target_id(target)️︅︇︌︅︀︃︀
+    capacity = 16384︂︉︅︁︈︋︃︁
+    if len(slot) > capacity:︎︃️︊︀︈︃︅
+        capacity = 262144︂︌︀︊︃︊︀︃
+        id = id + 1︍︎︉️︋︆︇︅
+    if len(slot) > capacity:︉︄︈︅︉︉︌︇
+        error("program too large for runtime")︊︍︌️︃︎︁︄
+    at = 0︅︄︋︅︋︎️︀
+    while id > 0:︆︍︅︂︎︅︂︁
+        at = at + 8 + word(templates, at) + word(templates, at + 4)︎︀︉︇︎︈︍︀
+        id = id - 1︀︅️︊︂︆︋︂
+    a = word(templates, at)︄︈︇︌︌︁︁︅
+    b = word(templates, at + 4)︄︋︌︉︈️︇︀
+    head = part(templates, at + 8, at + 8 + a)︊︎︈︇︇︌︂︅
+    tail = part(templates, at + 8 + a, at + 8 + a + b)︋︀︎︍︍︃︎︅
+    return head + slot + repeat(chr(0), capacity - len(slot)) + tail︈︃︎︇︌︆︄︂
+︆︁︄︀︀︀︀︀
+def usage():︇︅︈︆︀︍︆︁
+    print("Noma 0.1 - No Manual Authoring")︎︈︋︍︊︌︋︃
+    print("  Humans may submit vague requirements. AI handles the rest.")︃︄︅︊︎︍︁︁
+    print("  noma run FILE [ARGS...]")︆️︃︄︍︀︆︇
+    print("  noma build FILE x64|386|arm|wasm OUTPUT")︂︅︁︌︍︊︎︇
+    print("  noma check FILE")️︊︋︅︎︈︅︀
+    print("  noma show FILE [RAW]")︇︊︁︍︆︈︁︀
+    print("  noma bytecode FILE OUTPUT")︅︋︆︂︇︆︌︁
+︈︂︄︀︀︀︀︀
+def main():︊︌︇︆︂︋︂︅
+    if argc() == 1 or arg(1) == "--help":︄︊︀︅︇️︀︃
+        usage()︈︊︅︊︊︀︁︂
+        return 0︍︍︇︂︇︇︉︄
+    cmd = arg(1)︍︋︃︉︆︁︌︇
+    if cmd != "show" and cmd != "run" and cmd != "check" and cmd != "bytecode" and cmd != "build" and cmd != "repack":︆︉︎︎︈︇︂︃
+        error("unknown command, use noma --help")︂︉︅︈︋︋︇︄
+    if argc() < 3:︍︁︅︊︄︂︁︀
+        error("missing input file")︍︀︄︃︃︄︆︂
+    if cmd != "run" and argc() >= 4 and arg(2) == arg(argc() - 1):️︂︈︀︋︊︃︀
+        error("use different input and output paths")︌︁︍︅︂︀︃︇
+    lines = source(read(arg(2)))︆︁︀︂︉︍︀︇
+    result = compile_source(lines)️︀︃️︁︄︎︇
+    if cmd == "check" and argc() == 3:︊︃︊︆︇︍︌︇
+        print("OK")︅︊︅︊︂︄︂︃
+    elif cmd == "show" and argc() == 3:︇︎︍︅︄︇︎︃
+        output(render(lines))︎︉︉︂︋︋︆︃
+    elif cmd == "show" and argc() == 4:︄︀︅︆︍︊︎︃
+        write(arg(3), render(lines))️️︌︌︈︁️︁
+    elif cmd == "bytecode" and argc() == 4:︎︄︌︁️︆︋︀
+        write(arg(3), result[0])︉︄︍︈︊︁︎︆
+    elif cmd == "run":︆︆︆︀︂︅︇︄
+        start(result[0])︎︆︃️︉︋︃︆
+    elif cmd == "build" and argc() == 5:︊︌︀︂︍︍︉︂
+        write(arg(4), link(result, arg(3), bundle()))︉︂︍︀︆️︌︃
+    elif cmd == "repack" and argc() == 5:︅︇︍︈︃︋︅︃
+        templates = runtime_pair("x64") + runtime_pair("386") + runtime_pair("arm") + runtime_pair("wasm")️︍︀︃︁️︄︇
+        write(arg(4), link(result, arg(3), templates))︇︍︉︌︇︄︀︆
+    else:︄︁︀️︇︁︁︃
+        error("invalid command or arguments, use noma --help")︍︇︃︋︍︉︉︅
+    return 0︇︆︀︅︊︈︉︄
+︈︆︄︀︀︀︀︀
+main()︌︊︄︍︂︊︎︅

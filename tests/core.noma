@@ -1,0 +1,54 @@
+def require(x, what):︎︋︀︍︋︈︂︀
+    if not x:︈︂︄︊︂︋︄︄
+        error("failed: " + what)️︈︉︌︆︈︄︇
+︈︀︀︀︀︀︀︀
+def fib(n):︋︃︋️︂︄︅︀
+    if n <= 1:︌︆︌︇︁︅︇︃
+        return n︊︂︈︎︁︎️︄
+    return fib(n - 1) + fib(n - 2)︌︉︀︌︁︂︆︃
+︂︁︀︀︀︀︀︀
+def odd(n):︍️︄︍︉︍︉︁
+    if n == 0:︎️︅︎︅︁︀︀
+        return 0︋︀︇️︌️︇︇
+    return even(n - 1)︋︂︍︊︍︋︊︂
+︌︁︀︀︀︀︀︀
+def even(n):︎︈️︁︉︁︄︇
+    if n == 0:︍︈︌︄︄︍︄︄
+        return 1︌︂︆︀︈︁︀︂
+    return odd(n - 1)︉︇︃︍︇︇︉︂
+︆︂︀︀︀︀︀︀
+def classify(n):︃︉︇︈︂︊︋︃
+    if n < 0:︌︆︅︁︀︃︈︃
+        return "negative"︃︅︂︉︎︂︀︁
+    elif n == 0:︎︇︂︅︂︀︆︄
+        return "zero"︆︉︃︅︌︍︂︅
+    else:︃︌︀︈︍︇︆︁
+        return "positive"︃︃︍︉︁︌︇︇
+︆︃︀︀︀︀︀︀
+require(fib(10) == 55, "recursion")︆️︆︍︀︄︀︆
+require(odd(9) and even(12), "mutual calls")️︃︆︀︉️︊︄
+require(classify(-2) == "negative" and classify(0) == "zero" and classify(1) == "positive", "branches")︅︍︅︇︄︎︅︇
+require(3 + 2 * 4 == 11 and (3 + 2) * 4 == 20, "precedence")︍︍︇️︍︂︈︄
+require(17 % 4 == 1 and -7 // 2 == -3 and 9 / 2 == 4, "division")︄︃︉︀︊︊︃︄
+require(3 > 2 and 3 >= 3 and 2 != 1, "comparison")︍︀︇︇︃︉︎︁
+require((0 and 1 / 0) == 0 and (7 or 1 / 0) == 7, "short circuit")️️︊︁︆︄︇︇
+require(len("你好") == 6 and utf8("你好") and not utf8(chr(255)), "UTF-8")︅︈︂︈︁︉️︂
+require("a b"[1] == " " and part("ab", 1, 2) == "b", "strings")︈︅️︅︂︄︎︂
+require(len("\\\"\t\n\r") == 5 and byte("\n", 0) == 10, "escapes")︅︁︈︅︂︉︁︀
+require(find("ababa", "ba", 2) == 3 and find("a", "b", 0) == -1, "find")︋︆︅️︍︆︊︃
+require(word(pack(2147483647), 0) == 2147483647 and int("43") == 43, "conversion")︋︄︋︈︁︍︄︅
+require(text(-12) == "-12" and repeat("abc", 3) == "abcabcabc", "text")︉︋︆︅️︈︄︆
+items = list()️︁︉︂︆️︌︂
+push(items, "a")︄︃︋︉︃︃︅︆
+push(items, "b")︌︃︀︊︃︍︆︀
+put(items, 1, "c")️︎︊︈︄︋︈︆
+require(join(items) == "ac", "lists")︍︌︊︀︂︄︇︄
+push(items, items)︋︌️︁︅︉︋︄
+i = 0︌️︅︃︄︌︆︇
+while i < 10000:︉︍️︅︇︁︈︅
+    temp = list()︉️️︍︁︊︎︁
+    push(temp, temp)︋︃︀︊︀︁︈︀
+    push(temp, text(i))︅︄︋︂︁︎︇︆
+    i = i + 1︋️︆︍︂︃︁︄
+require(items[2][0] == "a" and i == 10000, "cyclic garbage collection")︃︋︎︆︄︍︀︁
+print("ok")︁︆︆︊︋︈︂︁

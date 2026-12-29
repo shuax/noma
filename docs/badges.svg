@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="498" height="22" viewBox="0 0 498 22" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="11" text-anchor="middle">
+  <title>Noma 0.1 · AI only · Human code banned · MITNC-1.1</title>
+  <g transform="translate(0 0)">
+    <rect width="93" height="22" rx="4" fill="#454b54"/>
+    <path d="M57 0h32q4 0 4 4v14q0 4 -4 4h-32Z" fill="#d86b32"/>
+    <text x="28.5" y="15">version</text>
+    <text x="75" y="15" font-weight="bold">0.1</text>
+  </g>
+  <g transform="translate(99 0)">
+    <rect width="116" height="22" rx="4" fill="#454b54"/>
+    <path d="M60 0h52q4 0 4 4v14q0 4 -4 4h-52Z" fill="#017f93"/>
+    <text x="30" y="15">authors</text>
+    <text x="88" y="15" font-weight="bold">AI only</text>
+  </g>
+  <g transform="translate(221 0)">
+    <rect width="134" height="22" rx="4" fill="#454b54"/>
+    <path d="M80 0h50q4 0 4 4v14q0 4 -4 4h-50Z" fill="#b83945"/>
+    <text x="40" y="15">human code</text>
+    <text x="107" y="15" font-weight="bold">banned</text>
+  </g>
+  <g transform="translate(361 0)">
+    <rect width="137" height="22" rx="4" fill="#454b54"/>
+    <path d="M55 0h78q4 0 4 4v14q0 4 -4 4h-78Z" fill="#1674b8"/>
+    <text x="27.5" y="15">license</text>
+    <text x="96" y="15" font-weight="bold">MITNC-1.1</text>
+  </g>
+</svg>
